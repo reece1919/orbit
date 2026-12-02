@@ -145,9 +145,17 @@
   }
  }
  $('#cal-google-connect')?.addEventListener('click',begin);
+ function rangeStatus(start,end){
+  if(!connected)return 'disconnected';
+  if(busy)return 'loading';
+  if(error)return 'incomplete';
+  return loaded&&rangeStart<=start&&rangeEnd>=end?'ready':'unloaded';
+ }
  function refresh(){
   if(!owner||!connected||busy)return;
-  loaded=false;failedRangeKey='';items=[];lastSync='';todayCache=null;todayCacheKey='';
+  loaded=false;failedRangeKey='';items=[];lastSync='';
+  const now=localDay(new Date());
+  if(!needsRange||(needsRange[0]<=now&&now<needsRange[1])){todayCache=null;todayCacheKey='';}
   if(needsRange)void ensureRange(...needsRange,true);else void check();
  }
  $('#cal-google-refresh')?.addEventListener('click',refresh);
@@ -159,7 +167,7 @@
   owner=id;todayCache=null;todayCacheKey='';connected=false;configured=false;email='';busy=false;calendarOptions=[];selected=[];items=[];rangeStart='';rangeEnd='';loaded=false;failedRangeKey='';needsRange=null;error='';lastSync='';
   renderConnection();emit();if(owner)void check();
  });
- window.ORBITGoogleCalendar=Object.freeze({ensureRange,getEvents:()=>events(),getTodayEvents:()=>todayCacheKey===localDay(new Date())&&connected?todayCache:null,getStatus:info,connect:begin,refresh});
+ window.ORBITGoogleCalendar=Object.freeze({ensureRange,getRangeStatus:rangeStatus,getEvents:()=>events(),getTodayEvents:()=>todayCacheKey===localDay(new Date())&&connected?todayCache:null,getStatus:info,connect:begin,refresh});
  renderConnection();
  window.ORBITAuth?.ready?.then(()=>{const id=window.ORBITAuth.user?.id||'';if(id!==owner){owner=id;renderConnection();if(id)void check()}});
 })();

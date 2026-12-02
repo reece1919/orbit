@@ -61,6 +61,18 @@
     const count=Math.ceil((offset+days)/7)*7;
     return Array.from({length:count},(_,i)=>localDay(new Date(start.getFullYear(),start.getMonth(),1+i-offset,12)));
   }
+  function coverageNotice(start,end){
+    const google=window.ORBITGoogleCalendar?.getRangeStatus?.(start,end);
+    const todoist=window.ORBITConnectedTodoist?.getCalendarStatus?.();
+    const notices=[];
+    if(google==='loading')notices.push('Google Calendar is loading');
+    else if(google==='disconnected')notices.push('Google Calendar is not connected');
+    else if(google!=='ready')notices.push('Google Calendar data is unavailable or incomplete');
+    if(!todoist?.connected)notices.push('Todoist is not connected');
+    else if(todoist.loading)notices.push('Todoist is loading');
+    else if(todoist.error||todoist.partial||!todoist.syncedAt)notices.push('Todoist data is unavailable or incomplete');
+    return notices.length?notices.join(' · ')+'. Displayed items may be incomplete.':'';
+  }
   function dayChip(item){
     const source=item.kind==='event'?'orbit':item.source;
     const name=item.kind==='event'?'Legacy ORBIT event':item.kind==='google'?'Google / '+item.event.calendarName:sourceName(source)+' task';
@@ -125,16 +137,19 @@
     if(summary){
       const weekDates=days.includes(now)?days.filter(d=>d>now):days;
       const populated=weekDates.filter(d=>(byDate.get(d)||[]).length);
+      const coverage=weekDates.length?coverageNotice(weekDates[0],addDays(weekDates[weekDates.length-1],1)):'';
       summary.hidden=mode!=='week'||!owner;
       summary.innerHTML=summary.hidden?'':populated.length?populated.map(d=>{
         const items=byDate.get(d)||[],shown=items.slice(0,2).map(item=>esc(item.title)).join(' · ');
         return '<button type="button" class="home-week-row" data-home-cal-day="'+d+'" aria-label="'+esc(dateText(d)+', '+items.length+' scheduled items')+'"><strong>'+esc(dateText(d,{weekday:'short',day:'numeric'}))+'</strong><span>'+shown+(items.length>2?' · +'+(items.length-2)+' more':'')+'</span></button>';
-      }).join(''):'<p class="watch-detail">No other dated items in the loaded week.</p>';
+      }).join(''):coverage?'':'<p class="watch-detail">No other dated items in the loaded week.</p>';
+      if(!summary.hidden&&coverage)summary.innerHTML+='<p class="watch-detail">'+esc(coverage)+'</p>';
     }
+    const dayCoverage=coverageNotice(selected,addDays(selected,1));
     const dayItems=$('#grimoire-calendar-day-list');
     dayItems.innerHTML=!owner?'<p class="grimoire-calendar-empty">Sign in to see your schedule.</p>':
       selected===now?'<p class="grimoire-calendar-empty">Today’s schedule and tasks are in the main panel.</p>':
-      !count.length?'<p class="grimoire-calendar-empty">Nothing scheduled for this day.</p>':
+      !count.length?(dayCoverage?'':'<p class="grimoire-calendar-empty">Nothing scheduled for this day.</p>'):
       count.slice(0,5).map(item=>{
         const type=item.kind==='google'?'Google Calendar':item.kind==='task'?'Todoist':'Legacy ORBIT event';
         const time=item.kind==='google'?(item.event.allDay?'All day':item.time):
@@ -146,6 +161,7 @@
           '<div><strong>'+esc(item.title)+'</strong><small>'+esc(type+extra)+'</small></div></div>';
       }).join('')+(count.length>5?'<button type="button" class="subtle-link" data-view="calendar">'+
       'View all '+count.length+' items</button>':'');
+    if(owner&&selected!==now&&dayCoverage)dayItems.innerHTML+='<p class="watch-detail">'+esc(dayCoverage)+'</p>';
     const connection=$('#grimoire-google-status');
     if(connection){
       const google=window.ORBITGoogleCalendar?.getStatus?.();
@@ -227,7 +243,9 @@
       return '<article class="cal-agenda-item"><span class="cal-event-dot" aria-hidden="true"></span>'+icon+
         '<div class="cal-agenda-copy"><strong>'+esc(item.title)+'</strong><small>'+esc((item.time==='All day'?'All day':item.event.start+'–'+item.event.end)+(item.event.location?' · '+item.event.location:''))+'</small>'+
         (item.event.notes?'<p>'+esc(item.event.notes)+'</p>':'')+'</div></article>';
-    }).join(''):'<p class="cal-empty">Nothing scheduled for this day. Select another date or check Google Calendar.</p>';
+    }).join(''):!owner?'<p class="cal-empty">Sign in to see your schedule.</p>':coverageNotice(selected,addDays(selected,1))?'':'<p class="cal-empty">Nothing scheduled for this day.</p>';
+    const fullCoverage=owner?coverageNotice(selected,addDays(selected,1)):'';
+    if(fullCoverage)$('#calendar-day-list').innerHTML+='<p class="watch-detail">'+esc(fullCoverage)+'</p>';
     renderHomeCalendar({owner,days,byDate,month,now,count,header});
     document.dispatchEvent(new CustomEvent('orbit:calendar-selection',{detail:{selected,days,mode,today:now}}));
     $('#cal-new-task').disabled=!owner||!window.ORBITConnectedTodoist?.active?.();
