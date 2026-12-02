@@ -575,7 +575,7 @@
       date:dayOf(t),system:homeTaskSystem(t),priority:Number(t.priority||1),
       recurring:!!t.due?.is_recurring,url:safeTaskLink(t.id)
     })).filter(t=>t.date),
-    getCalendarStatus:()=>({connected:Boolean(token||serverConnected),loading:todoistLoading,syncedAt:todoistSyncTime,error:todoistError})
+    getCalendarStatus:()=>({connected:Boolean(token||serverConnected),loading:todoistLoading,syncedAt:todoistSyncTime,error:todoistError,partial:todoistPartial})
   };
   document.addEventListener('orbit:auth-changed',event=>handleOrbitAccount(event.detail?.user||null));
   renderTodoist();renderGaiaPublic();renderGaiaPrivate();
