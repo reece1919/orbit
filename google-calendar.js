@@ -7,7 +7,7 @@
  let owner='',connected=false,configured=false,email='',busy=false,calendarOptions=[],selected=[],items=[],rangeStart='',rangeEnd='',loaded=false,needsRange=null,error='',lastSync='',failedRangeKey='';
  const stamp=s=>{const d=new Date(s);return Number.isNaN(d.valueOf())?'':d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
  const emit=()=>document.dispatchEvent(new CustomEvent('orbit:google-calendar-changed'));
- function info(){return {connected,configured,email,busy,error,lastSync,selected:[...selected],calendars:[...calendarOptions]}}
+ function info(){return {connected,configured,email,busy,error,lastSync,loaded,rangeStart,rangeEnd,selected:[...selected],calendars:[...calendarOptions]}}
  async function request(action,extra={}){
   const auth=window.ORBITAuth;
   if(!auth?.user||!auth.client)throw new Error('Sign in to ORBIT to use Google Calendar.');
