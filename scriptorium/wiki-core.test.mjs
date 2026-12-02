@@ -11,4 +11,7 @@ assert.equal(getPath([{source_id:a,parent_id:b},{source_id:b,parent_id:a}],a).le
 const R=getRelated(E,L,b);
 assert.ok(R.out.length===1&&R.out[0].evidence.length===2&&R.incoming.length===1&&R.pending.length===1&&R.suggestions.length===1);
 assert.ok(searchEntries(E,"trade")[0].source_id===b&&searchEntries(E,"unknown").length===0);
-console.log("7 wiki core tests passed");
+assert.deepEqual(tokenizeWiki("[table][tr][th]Title[/th][td]Cell[/td][/tr][/table]").filter(p=>p.type==="tag").map(p=>p.tag),["table","tr","th","th","td","td","tr","table"]);
+assert.equal(tokenizeWiki("[list][li]Item[/li][/list]")[0].tag,"list");
+assert.equal(tokenizeWiki("[iframe]bad[/iframe]")[0].type,"text");
+console.log("10 wiki core tests passed");
