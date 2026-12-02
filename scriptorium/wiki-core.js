@@ -1,6 +1,6 @@
 export function tokenizeWiki(source){
  const parts=[],s=String(source??"");let last=0;
- const re=/@\[(.*?)\]\((?:[a-zA-Z][\w-]*:)?([0-9a-f-]{36})\)|\[(?:article|category):([0-9a-f-]{36})(?:\|([^\]]*))?\]|\[img:([^\]]+)\]|\[(\/?)(h[1-4]|b|i|u|p|br|quote|ul|ol|li)(?:[|=][^\]]*)?\]/gi;
+ const re=/@\[(.*?)\]\((?:[a-zA-Z][\w-]*:)?([0-9a-f-]{36})\)|\[(?:article|category):([0-9a-f-]{36})(?:\|([^\]]*))?\]|\[img:([^\]]+)\]|\[(\/?)(h[1-4]|b|i|u|p|br|quote|ul|ol|li|table|tr|td|th|list)(?:[|=][^\]]*)?\]/gi;
  for(const m of s.matchAll(re)){if(m.index>last)parts.push({type:"text",text:s.slice(last,m.index)});if(m[2]||m[3])parts.push({type:"link",id:(m[2]||m[3]).toLowerCase(),text:m[1]??m[4]??""});else if(m[5])parts.push({type:"image",text:m[5]});else parts.push({type:"tag",tag:m[7].toLowerCase(),close:m[6]==="/"});last=m.index+m[0].length}
  if(last<s.length)parts.push({type:"text",text:s.slice(last)});return parts;
 }
