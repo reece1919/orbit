@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {tokenizeWiki,getPath,getRelated,searchEntries} from "./wiki-core.js";
+const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222",c="33333333-3333-4333-8333-333333333333";
+const E=[{source_id:a,title:"Archive",entry_type:"category",parent_id:null},{source_id:b,title:"Craft",aliases:["Trade"],parent_id:a},{source_id:c,title:"Energy",parent_id:a}];
+const L=[{source_id:b,target_id:c,evidence_kind:"explicit_mention"},{source_id:b,target_id:c,evidence_kind:"structured_reference"},{source_id:c,target_id:b,evidence_kind:"explicit_mention"},{source_id:b,target_id:null,evidence_kind:"explicit_mention"},{source_id:b,target_id:a,evidence_kind:"suggested"}];
+assert.ok(tokenizeWiki("x @[Energy](document:"+c+") [b]text[/b] [img:7]").some(p=>p.type==="link"&&p.id===c));
+assert.equal(tokenizeWiki("[article:"+b+"|Craft]")[0].text,"Craft");
+assert.equal(tokenizeWiki("<script>alert(1)</script>")[0].type,"text");
+assert.equal(getPath(E,b).map(x=>x.title).join("/"),"Archive/Craft");
+assert.equal(getPath([{source_id:a,parent_id:b},{source_id:b,parent_id:a}],a).length,2);
+const R=getRelated(E,L,b);
+assert.ok(R.out.length===1&&R.out[0].evidence.length===2&&R.incoming.length===1&&R.pending.length===1&&R.suggestions.length===1);
+assert.ok(searchEntries(E,"trade")[0].source_id===b&&searchEntries(E,"unknown").length===0);
+console.log("7 wiki core tests passed");
