@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b17">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://zdurujqwhxqrwbhwzzxg.supabase.co wss://zdurujqwhxqrwbhwzzxg.supabase.co; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>The Scriptorium | Grimoire</title>
+<link rel="stylesheet" href="wiki.css">
+<script src="../auth.js" defer></script>
+<script src="wiki.js" type="module"></script>
+</head>
+<body>
+<header class="masthead"><a href="../" class="home-link">Grimoire Home</a><div class="brand">THE SCRIPTORIUM</div><div class="account"><span id="orbit-account-label">Account</span><button id="orbit-account-button" type="button" hidden>Sign out</button><button id="orbit-signout" type="button">Sign out</button></div></header>
+<section class="gate" aria-label="Account access">
+<p id="auth-loading">Checking your account…</p>
+<p id="auth-message" role="alert" hidden></p>
+<button id="auth-retry" type="button" hidden>Retry connection</button>
+<form id="orbit-login" hidden><h1>Private library</h1><p>Use your existing Grimoire account.</p><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button id="orbit-signin" type="submit">Sign in</button></form>
+<span id="orbit-settings-email" hidden></span>
+<p id="wiki-status" role="status" aria-live="polite">Preparing the library…</p>
+<a id="verify-link" href="../" hidden>Return to Grimoire Home to verify your session</a>
+</section>
+<main id="wiki-shell" hidden>
+<aside class="sidebar"><a class="library-home" href="#">Driftbound library</a><label for="wiki-search">Find an article or category</label><input id="wiki-search" type="search" autocomplete="off" placeholder="Search the library"><p class="hint">Titles and registered aliases</p><nav id="wiki-nav" aria-label="Library navigation"></nav></aside>
+<section id="wiki-content" class="paper" aria-live="polite"></section>
+<aside id="wiki-connections" class="connections" aria-label="Article connections"></aside>
+</main>
+<footer>Private working library · Recovered source snapshot · Google Docs remain editable · World Anvil remains canonical until approved cutover.</footer>
+</body></html>
