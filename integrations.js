@@ -232,7 +232,7 @@
     if(addQuest)addQuest.disabled=!active||todoistLoading;
     if(questInput)questInput.disabled=!active||todoistLoading;
     $('#nav-task-count').textContent=active && todoistSyncTime?String(due.length):'—';
-    note('#todoist-home-note',todoistError?todoistError:!active?'':todoistSyncTime?'Updated '+todoistSyncTime:'');
+    note('#todoist-home-note',todoistError?(todoistSyncTime?'Last loaded tasks may be stale: ':'Could not load tasks: ')+todoistError:!active?'':todoistLoading?'Refreshing Todoist…':todoistPartial?'Partial task list; more tasks may exist.':todoistSyncTime?'Updated '+todoistSyncTime:'Waiting for Todoist sync…');
     note('#todoist-status',todoistLoading?'Refreshing Todoist…':todoistError?'Could not refresh: '+todoistError:todoistSyncTime?`${total}${todoistPartial?'+':''} open tasks · last refreshed ${todoistSyncTime}`:'Ready to sync');
     $$('[data-todoist-filter]').forEach(el=>el.classList.toggle('selected',el.dataset.todoistFilter===todoistFilter));
     const selected=selectTasks(todoistFilter);
@@ -241,7 +241,7 @@
       selected.length?selected.map(taskMarkup).join(''):
       `<p class="watch-detail">${esc(todoistError||'No tasks in this view.')}</p>`;
     $('#todoist-home-list').innerHTML=!active?(todoistReconnectNeeded?'<p class="watch-detail">Todoist authorization expired. <button type="button" data-view="focus" class="subtle-link">Open Tasks to reconnect ↗</button></p>':'<p class="watch-detail">Connect Todoist to see your agenda.</p>'):
-      todoistLoading&&!todoistSyncTime?'<p class="watch-detail">Loading…</p>':homeAgenda();
+      !todoistSyncTime?'<p class="watch-detail">'+esc(todoistError?'Task data unavailable. Refresh Todoist to retry.':'Waiting for Todoist tasks…')+'</p>':homeAgenda();
     const sideQuestList=$('#sidequest-list');
     if(sideQuestList)sideQuestList.innerHTML=!active?'<p class="watch-detail">Connect Todoist to view and add side quests.</p>':
       todoistLoading&&!todoistSyncTime?'<p class="watch-detail">Looking for your side quests…</p>':
@@ -575,7 +575,7 @@
       date:dayOf(t),system:homeTaskSystem(t),priority:Number(t.priority||1),
       recurring:!!t.due?.is_recurring,url:safeTaskLink(t.id)
     })).filter(t=>t.date),
-    getCalendarStatus:()=>({connected:Boolean(token||serverConnected),loading:todoistLoading,syncedAt:todoistSyncTime,error:todoistError})
+    getCalendarStatus:()=>({connected:Boolean(token||serverConnected),loading:todoistLoading,syncedAt:todoistSyncTime,error:todoistError,partial:todoistPartial})
   };
   document.addEventListener('orbit:auth-changed',event=>handleOrbitAccount(event.detail?.user||null));
   renderTodoist();renderGaiaPublic();renderGaiaPrivate();

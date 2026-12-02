@@ -121,6 +121,19 @@
     const homeGrid=$('#grimoire-calendar-grid');
     homeGrid.dataset.mode=mode;
     homeGrid.innerHTML=weekdays+cells;
+    const todoist=window.ORBITConnectedTodoist?.getCalendarStatus?.();
+    const sourceNotes=[];
+    if(owner){
+      if(!google?.connected)sourceNotes.push('Google Calendar not connected');
+      else if(google.error)sourceNotes.push('Google Calendar: '+google.error);
+      else if(google.busy||!google.loaded||google.rangeStart>days[0]||google.rangeEnd<=days[days.length-1])sourceNotes.push('Calendar dates not fully loaded');
+      if(!todoist?.connected)sourceNotes.push('Todoist not connected');
+      else if(todoist.error)sourceNotes.push('Todoist may be stale: '+todoist.error);
+      else if(todoist.partial)sourceNotes.push('Todoist returned partial tasks');
+      else if(todoist.loading||!todoist.syncedAt)sourceNotes.push('Waiting for Todoist tasks');
+    }
+    const sourceNote=$('#home-week-source-note');
+    if(sourceNote){sourceNote.textContent=sourceNotes.join(' · ');sourceNote.hidden=!sourceNotes.length;}
     const summary=$('#home-week-summary');
     if(summary){
       const weekDates=days.includes(now)?days.filter(d=>d>now):days;
@@ -129,12 +142,12 @@
       summary.innerHTML=summary.hidden?'':populated.length?populated.map(d=>{
         const items=byDate.get(d)||[],shown=items.slice(0,2).map(item=>esc(item.title)).join(' · ');
         return '<button type="button" class="home-week-row" data-home-cal-day="'+d+'" aria-label="'+esc(dateText(d)+', '+items.length+' scheduled items')+'"><strong>'+esc(dateText(d,{weekday:'short',day:'numeric'}))+'</strong><span>'+shown+(items.length>2?' · +'+(items.length-2)+' more':'')+'</span></button>';
-      }).join(''):'<p class="watch-detail">No other dated items in the loaded week.</p>';
+      }).join(''):sourceNotes.length?'<p class="watch-detail">No other items loaded yet. See connection status above.</p>':'<p class="watch-detail">No other dated items in the loaded week.</p>';
     }
     const dayItems=$('#grimoire-calendar-day-list');
     dayItems.innerHTML=!owner?'<p class="grimoire-calendar-empty">Sign in to see your schedule.</p>':
       selected===now?'<p class="grimoire-calendar-empty">Today’s schedule and tasks are in the main panel.</p>':
-      !count.length?'<p class="grimoire-calendar-empty">Nothing scheduled for this day.</p>':
+      !count.length?(sourceNotes.length?'<p class="grimoire-calendar-empty">No items loaded for this day. Some sources are unavailable or still loading.</p>':'<p class="grimoire-calendar-empty">Nothing scheduled for this day.</p>'):
       count.slice(0,5).map(item=>{
         const type=item.kind==='google'?'Google Calendar':item.kind==='task'?'Todoist':'Legacy ORBIT event';
         const time=item.kind==='google'?(item.event.allDay?'All day':item.time):
