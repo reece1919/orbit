@@ -56,3 +56,6 @@
 .connections a{text-decoration:none}
 @media(max-width:1150px){#wiki-shell{grid-template-columns:minmax(190px,225px) minmax(0,1fr)}.connections{grid-column:2;position:static;max-height:none}}
 @media(max-width:680px){#wiki-shell{display:flex;flex-direction:column;padding:0 .65rem;margin:.75rem auto}.sidebar,.connections{position:static;max-height:none}.sidebar nav{max-height:15rem;overflow:auto}.paper{padding:1.1rem}.paper .home-card{grid-template-columns:2.2rem minmax(0,1fr) .7rem;gap:.65rem;padding:.8rem}.volume-copy strong{font-size:1.15rem}.volume-description{font-size:.85rem}.article-text{margin:1rem 0}}
+
+/* v0.3 on-demand body search */
+#body-search{width:100%;font:.8rem/1.4 system-ui,sans-serif;text-align:center;margin:.15rem 0}#body-search:disabled{opacity:.5;cursor:default}#body-search-hint{font-size:.76rem;line-height:1.4}.wiki-body li:empty{display:none}

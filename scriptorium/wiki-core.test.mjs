@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {tokenizeWiki,getPath,getRelated,searchEntries} from "./wiki-core.js";
+import {tokenizeWiki,normalizeWikiTokens,bodySearchPattern,getPath,getRelated,searchEntries} from "./wiki-core.js";
 const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222",c="33333333-3333-4333-8333-333333333333";
 const E=[{source_id:a,title:"Archive",entry_type:"category",parent_id:null},{source_id:b,title:"Craft",aliases:["Trade"],parent_id:a},{source_id:c,title:"Energy",parent_id:a}];
 const L=[{source_id:b,target_id:c,evidence_kind:"explicit_mention"},{source_id:b,target_id:c,evidence_kind:"structured_reference"},{source_id:c,target_id:b,evidence_kind:"explicit_mention"},{source_id:b,target_id:null,evidence_kind:"explicit_mention"},{source_id:b,target_id:a,evidence_kind:"suggested"}];
@@ -14,4 +14,16 @@ assert.ok(searchEntries(E,"trade")[0].source_id===b&&searchEntries(E,"unknown").
 assert.deepEqual(tokenizeWiki("[table][tr][th]Title[/th][td]Cell[/td][/tr][/table]").filter(p=>p.type==="tag").map(p=>p.tag),["table","tr","th","th","td","td","tr","table"]);
 assert.equal(tokenizeWiki("[list][li]Item[/li][/list]")[0].tag,"list");
 assert.equal(tokenizeWiki("[iframe]bad[/iframe]")[0].type,"text");
-console.log("10 wiki core tests passed");
+assert.deepEqual(normalizeWikiTokens(tokenizeWiki("[list][*]One[*][b]Two[/b][/list]")).filter(p=>p.type==="tag").map(p=>[p.tag,p.close]),[["list",false],["li",false],["li",true],["li",false],["b",false],["b",true],["li",true],["list",true]]);
+assert.deepEqual(normalizeWikiTokens(tokenizeWiki("[*]Loose")),[{type:"text",text:"• "},{type:"text",text:"Loose"}]);
+assert.deepEqual(normalizeWikiTokens(tokenizeWiki("[ul][li]One[/li][/ul]")),tokenizeWiki("[ul][li]One[/li][/ul]"));
+assert.equal(bodySearchPattern("  Drift-bound  "),"%Drift-bound%");
+assert.equal(bodySearchPattern("O’Brian"),"%O’Brian%");
+assert.equal(bodySearchPattern("a"),null);
+assert.equal(bodySearchPattern("a".repeat(101)),null);
+assert.equal(bodySearchPattern("test%"),null);
+assert.equal(bodySearchPattern("test_"),null);
+assert.equal(bodySearchPattern("test*"),null);
+assert.equal(bodySearchPattern("test\\"),null);
+assert.equal(bodySearchPattern("a,b"),null);
+console.log("22 wiki core tests passed");
