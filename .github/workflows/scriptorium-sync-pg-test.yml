@@ -49,3 +49,11 @@ jobs:
           node scriptorium/docs-sync-store.test.mjs
           node scriptorium/docs-sync-worker.test.mjs
           node scriptorium/docs-sync-google-reader.test.mjs
+      - name: Test complete isolated synchronization path
+        env:
+          PGPASSWORD: synthetic_ci_only
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: synthetic_sync
+        run: node scriptorium/docs-sync-integration.test.mjs
