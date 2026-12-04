@@ -20,3 +20,15 @@ Run: node scriptorium/docs-sync-core.test.mjs
 6. Obtain explicit approval for any production schema, runtime credentials, write endpoint, scheduled worker, or display of working projections. Do not install a schedule until the supported runtime and permissions are verified.
 
 A safe first release should be review-only: changes appear as working draft projections, never automatic canon changes. The original recovered snapshot is the rollback source. Current article reader and v0.3 search stay unchanged throughout this pilot.
+
+
+## December 4 continued audit and isolated storage checkpoint
+All 205 working article documents were retrieved in stable source-ID order and passed the existing projection converter; no blocked article or unresolved read failure remained. Batches were limited to eight reads because of connector execution limits. Two batches had transient failures (4 and 7 reads respectively), both cleared on sequential retry. The 46 category guides remain outside the article contract. This checks structural compatibility, not complete visual parity or a point-in-time snapshot; the actual per-document baseline digests have not been persisted.
+
+Added an in-memory Node SQLite reference store and guarded orchestration adapter. Run:
+- `node scriptorium/docs-sync-store.test.mjs`
+- `node scriptorium/docs-sync-worker.test.mjs`
+
+22 storage and 12 orchestration assertions passed locally under Node 22.16.0 against synthetic data, plus the earlier 19 projection assertions. Exact committed file blobs were checked against the tested local files. The version store uses SHA-256 content digests, unique source/document mappings, immutable appended versions by convention, transaction rollback, and generation compare-and-swap. The orchestration prototype re-reads and compares source revision/content immediately before staging; this detects observed concurrent edits but cannot provide atomicity across Docs and a database. It uses injected adapters and does not have live runtime credentials. No persisted baseline, production projection, owner authorization, RLS acceptance, schedule, or wiki publishing is implemented. SQLite is a disposable reference test backend, not a proposed additional production database.
+
+Next approval gate: design and verify a narrowly scoped runtime identity for read-only access to the existing working library, and an isolated PostgreSQL/Supabase-compatible version store with owner-only AAL2 read access and a restricted writer. Preserve the existing source and graph. Run synthetic and owner-authorized isolated integration tests, then obtain production migration/deployment approval. Do not use the ChatGPT connector or Calendar OAuth token as a worker credential. No private IDs, lore or secrets in repository.
