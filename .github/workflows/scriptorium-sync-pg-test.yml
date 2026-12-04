@@ -39,6 +39,9 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f scriptorium/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres-candidate.sql
           psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres.test.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
       - name: Run deterministic sync regression tests
         run: |
           node --version
