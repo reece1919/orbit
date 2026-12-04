@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { ProjectionStore } from './docs-sync-store.mjs';
+const s=new ProjectionStore([{source_id:'synthetic-a',document_id:'synthetic-doc'}]);
+const p={status:'ready',source_id:'synthetic-a',document_id:'synthetic-doc',revision:'r1',blocks:[{style:'NORMAL_TEXT',runs:[{text:'first'}]}]};
+const q={...p,revision:'r2',blocks:[{style:'NORMAL_TEXT',runs:[{text:'second'}]}]};
+try {
+  assert.equal(s.head(p.source_id),null);
+  assert.deepEqual(s.stage(p,0),{status:'baseline_staged',version:1});
+  assert.equal(s.head(p.source_id).generation,1);
+  assert.equal(s.stage(p,1).status,'unchanged');
+  assert.equal(s.head(p.source_id).generation,1);
+  assert.equal(s.stage({...q,revision:'r1'},1).status,'revision_conflict');
+  assert.equal(s.stage({...q,document_id:'wrong'},1).status,'identity_conflict');
+  assert.equal(s.stage({...q,source_id:'unmapped'},0).status,'identity_conflict');
+  assert.equal(s.stage({...q,status:'blocked'},1).status,'blocked');
+  assert.equal(s.stage(q,0).status,'stale_generation');
+  assert.throws(()=>s.stage(q,1,{beforeCommit(){throw Error('interrupted')}}),/interrupted/);
+  assert.equal(s.head(p.source_id).version,1);
+  assert.equal(s.version(p.source_id,2),null);
+  assert.deepEqual(s.stage(q,1),{status:'review_required',version:2});
+  assert.equal(s.version(p.source_id,1).blocks[0].runs[0].text,'first');
+  assert.equal(s.version(p.source_id,2).blocks[0].runs[0].text,'second');
+  assert.equal(s.stage({...q,revision:'r3'},2).status,'unchanged');
+  assert.equal(s.head(p.source_id).generation,3);
+  assert.equal(s.head(p.source_id).observed_revision,'r3');
+  assert.equal(s.stage(p,2).status,'stale_generation');
+  assert.equal(s.version(p.source_id,3),null);
+  assert.equal(s.stage({...q,blocks:[]},3).status,'blocked');
+  console.log('22 isolated SQLite store assertions passed');
+} finally {s.close()}
