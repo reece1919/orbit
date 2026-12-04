@@ -17,7 +17,9 @@ function run(e){
 }
 export function projectDocument(mapping,doc){
  if(mapping?.entry_type!=="article")return reject("category guides excluded from article pilot");
- if(!sourceId.test(mapping.source_id??"")||!docId.test(mapping.drive_document_id??"")||doc?.documentId!==mapping.drive_document_id||!doc.revisionId)return reject("identity or revision missing/mismatched");
+ const observation=doc?.syncObservation;
+ const revision=observation?.kind==="drive_version"&&typeof observation.version==="string"&&/^[0-9]{1,30}$/.test(observation.version)?"drive:"+observation.version:!observation?doc?.revisionId:null;
+ if(!sourceId.test(mapping.source_id??"")||!docId.test(mapping.drive_document_id??"")||doc?.documentId!==mapping.drive_document_id||!revision)return reject("identity or revision missing/mismatched");
  if(!["PREVIEW_WITHOUT_SUGGESTIONS","SUGGESTIONS_INLINE"].includes(doc.suggestionsViewMode))return reject("unknown suggestions view");
  if(containsSuggestion(doc))return reject("pending suggestions require review");
  const tabs=doc.tabs??[];if(tabs.length!==1)return reject("requires exactly one document tab");
@@ -40,7 +42,7 @@ export function projectDocument(mapping,doc){
  if(!result.some(p=>p.runs.some(r=>r.text.trim())))return reject("empty article projection");
  // Store the native text and formatting separately from the recovered BBCode.
  // Treat every link as inert data; resolve against the private manifest before rendering.
- return {status:"ready",source_id:mapping.source_id,document_id:doc.documentId,revision:doc.revisionId,blocks:result}
+ return {status:"ready",source_id:mapping.source_id,document_id:doc.documentId,revision,blocks:result}
 }
 export function classifyChange(previous,next){
  if(next?.status!=="ready")return "blocked";
