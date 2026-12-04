@@ -1,7 +1,7 @@
 // Isolated orchestration contract. The caller supplies authenticated read and
 // synthetic/local store adapters. This module cannot publish or alter canon.
 export async function stageCandidate(mapping,{store,readDocument,projectDocument}) {
-  const generation=store.head(mapping.source_id)?.generation??0;
+  const generation=(await store.head(mapping.source_id))?.generation??0;
   let first,second;
   try {
     first=projectDocument(mapping,await readDocument(mapping.drive_document_id));
