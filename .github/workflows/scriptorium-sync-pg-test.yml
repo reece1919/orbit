@@ -39,3 +39,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f scriptorium/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres-candidate.sql
           psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres.test.sql
+      - name: Run deterministic sync regression tests
+        run: |
+          node --version
+          node scriptorium/docs-sync-core.test.mjs
+          node scriptorium/docs-sync-store.test.mjs
+          node scriptorium/docs-sync-worker.test.mjs
+          node scriptorium/docs-sync-google-reader.test.mjs
