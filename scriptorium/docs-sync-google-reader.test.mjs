@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {createReadOnlyDocsReader} from './docs-sync-google-reader.mjs';
+import {projectDocument} from './docs-sync-core.mjs';
+const id='SyntheticDocA',source='11111111-1111-4111-8111-111111111111',mapping={source_id:source,drive_document_id:id,entry_type:'article',title:'Example'};
+const p=(text,style='NORMAL_TEXT')=>({paragraph:{paragraphStyle:{namedStyleType:style},elements:[{textRun:{content:text+'\n'}}]}});
+const body={content:[{sectionBreak:{}},p('Example','TITLE'),p('World Anvil ID: '+source),p('Source category: Example'),p('Original visibility: private'),p('Source updated: unknown'),p('Source: synthetic'),p('Recovery record: synthetic'),p(''),p('Example body')]};
+const metadata=(version='4')=>({id,version,mimeType:'application/vnd.google-apps.document',trashed:false});
+const document=(mode='SUGGESTIONS_INLINE')=>({documentId:id,title:'Example',suggestionsViewMode:mode,tabs:[{tabProperties:{tabId:'t1'},documentTab:{body}}]});
+const make=(responses,allowAcceptedPreview=false)=>{
+ const calls=[];const read=createReadOnlyDocsReader({allowedDocumentIds:[id],getAccessToken:async()=>'synthetic-token',allowAcceptedPreview,fetchImpl:async(url,opts)=>{calls.push({url,opts});const r=responses.shift();return new Response(JSON.stringify(r),{status:200,headers:{'content-type':'application/json'}})}});
+ return {read,calls}
+};
+const a=make([metadata(),document(),metadata()]);
+const doc=await a.read(id);
+assert.equal(doc.revisionId,undefined);
+assert.deepEqual(doc.syncObservation,{kind:'drive_version',version:'4'});
+assert.equal(projectDocument(mapping,doc).status,'ready');
+assert.equal(projectDocument(mapping,doc).revision,'drive:4');
+assert.equal(a.calls.length,3);
+assert.ok(a.calls.every(c=>c.opts.method==='GET'&&c.opts.redirect==='error'));
+assert.ok(a.calls[1].url.startsWith('https://docs.googleapis.com/v1/documents/'));
+const b=make([]);
+await assert.rejects(()=>b.read('UnapprovedDoc'),/outside allowlist/);
+assert.equal(b.calls.length,0);
+await assert.rejects(()=>make([metadata('4'),document(),metadata('5')]).read(id),/version changed/);
+await assert.rejects(()=>make([{...metadata(),trashed:true}]).read(id),/invalid Drive metadata/);
+await assert.rejects(()=>make([metadata(),document('PREVIEW_WITHOUT_SUGGESTIONS')]).read(id),/suggestions view/);
+await assert.rejects(()=>make([metadata(),{...document(),tabs:[...document().tabs,...document().tabs]}]).read(id),/unsupported/);
+const c=make([metadata(),document('PREVIEW_WITHOUT_SUGGESTIONS'),metadata()],true);
+assert.equal(projectDocument(mapping,await c.read(id)).status,'ready');
+assert.ok(c.calls[1].url.includes('PREVIEW_WITHOUT_SUGGESTIONS'));
+const pending=document();pending.tabs[0].documentTab.body={content:[...body.content,{paragraph:{elements:[{textRun:{content:'pending',suggestedInsertionIds:['synthetic']}}]}}]};
+assert.equal(projectDocument(mapping,await make([metadata(),pending,metadata()]).read(id)).status,'blocked');
+console.log('16 read-only Google reader assertions passed');
