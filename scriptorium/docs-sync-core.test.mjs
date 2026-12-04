@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {projectDocument,classifyChange} from "./docs-sync-core.mjs";
 const m={source_id:"11111111-1111-4111-8111-111111111111",drive_document_id:"SyntheticDocumentId",entry_type:"article",title:"Example"};
 const p=(text,style="NORMAL_TEXT",textStyle={})=>({paragraph:{paragraphStyle:{namedStyleType:style},elements:[{textRun:{content:text+"\n",textStyle}}]}});
-const d={documentId:m.drive_document_id,revisionId:"r1",tabs:[{body:{content:[{sectionBreak:{}},p("Example","TITLE"),p("World Anvil ID: "+m.source_id),p("Source category: Example"),p("Original visibility: private"),p("Source updated: unknown"),p("Source: example"),p("Recovery record: example"),p(""),p("Chapter","HEADING_2"),p("Sample","NORMAL_TEXT",{bold:true})]}}]};
+const d={documentId:m.drive_document_id,revisionId:"r1",suggestionsViewMode:"SUGGESTIONS_INLINE",tabs:[{body:{content:[{sectionBreak:{}},p("Example","TITLE"),p("World Anvil ID: "+m.source_id),p("Source category: Example"),p("Original visibility: private"),p("Source updated: unknown"),p("Source: example"),p("Recovery record: example"),p(""),p("Chapter","HEADING_2"),p("Sample","NORMAL_TEXT",{bold:true})]}}]};
 const a=projectDocument(m,d);
 assert.equal(a.status,"ready");
 assert.equal(a.blocks.length,2);
@@ -21,4 +21,7 @@ assert.equal(projectDocument(m,{...d,tabs:[...d.tabs,...d.tabs]}).status,"blocke
 assert.equal(projectDocument(m,{...d,revisionId:null}).status,"blocked");
 assert.equal(projectDocument(m,{...d,tabs:[{body:{content:[...d.tabs[0].body.content,{table:{}}]}}]}).status,"blocked");
 assert.equal(projectDocument(m,{...d,tabs:[{body:{content:[...d.tabs[0].body.content,{paragraph:{elements:[{inlineObjectElement:{}}]}}]}}]}).status,"blocked");
-console.log("16 sync pilot assertions passed");
+assert.equal(projectDocument(m,{...d,suggestionsViewMode:"DEFAULT_FOR_CURRENT_ACCESS"}).status,"blocked");
+assert.equal(projectDocument(m,{...d,tabs:[{body:{content:[...d.tabs[0].body.content,{paragraph:{elements:[{textRun:{content:"pending",suggestedInsertionIds:["s1"]}}]}}]}}]}).status,"blocked");
+assert.equal(projectDocument(m,{...d,suggestionsViewMode:"PREVIEW_WITHOUT_SUGGESTIONS"}).status,"ready");
+console.log("19 sync pilot assertions passed");
