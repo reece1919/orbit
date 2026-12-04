@@ -1,0 +1,50 @@
+-- Synthetic PostgreSQL 17 acceptance. psql ON_ERROR_STOP required.
+insert into public.scriptorium_entries(owner_id,source_id,entry_type,title,drive_document_id,drive_folder_id,recovery_document_id)
+values('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','article','Synthetic','SyntheticDocA','SyntheticFolder','SyntheticRecovery'),
+('22222222-2222-4222-8222-222222222222','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','article','Other','SyntheticDocB','SyntheticFolder','SyntheticRecovery');
+insert into scriptorium_sync_private.mappings values('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','Synthetic');
+-- Assertions raise on false or null.
+create function public.test_assert(b boolean, label text) returns void language plpgsql as $$begin if b is distinct from true then raise exception 'FAILED: %',label; end if; end$$;
+set role scriptorium_sync_writer;
+select public.test_assert(not has_table_privilege(current_user,'public.scriptorium_entries','UPDATE'),'worker cannot edit source');
+select public.test_assert(not has_table_privilege(current_user,'public.scriptorium_links','INSERT'),'worker cannot edit links');
+select public.test_assert(not has_table_privilege(current_user,'scriptorium_sync_private.mappings','INSERT'),'worker cannot add mapping');
+select public.test_assert(not has_table_privilege(current_user,'public.scriptorium_working_versions','UPDATE'),'history cannot be updated');
+select public.test_assert(not has_table_privilege(current_user,'public.scriptorium_working_versions','DELETE'),'history cannot be deleted');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r1','[{"text":"first"}]',0)->>'status'='baseline_staged','baseline');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r1','[{"text":"first"}]',1)->>'status'='unchanged','duplicate');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r1','[{"text":"different"}]',1)->>'status'='revision_conflict','conflicting revision');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','WrongDocument','r2','[{"text":"second"}]',1)->>'status'='identity_conflict','wrong document');
+select public.test_assert(scriptorium_sync_private.stage_candidate('22222222-2222-4222-8222-222222222222','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','SyntheticDocB','r2','[{"text":"second"}]',0)->>'status'='identity_conflict','unmapped other owner');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r2','[]',1)->>'status'='blocked','empty content');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r2','[{"text":"second"}]',0)->>'status'='stale_generation','stale generation');
+begin;
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r2','[{"text":"second"}]',1)->>'status'='review_required','new version within transaction');
+rollback;
+select public.test_assert((select count(*)=1 from public.scriptorium_working_versions),'rollback preserved history');
+select public.test_assert((select version=1 and generation=1 from public.scriptorium_working_heads),'rollback preserved head');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r2','[{"text":"second"}]',1)->>'status'='review_required','append next version');
+select public.test_assert(scriptorium_sync_private.stage_candidate('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','SyntheticDocA','r3','[{"text":"second"}]',2)->>'status'='unchanged','metadata-only change');
+select public.test_assert((select version=2 and generation=3 and observed_revision='r3' from public.scriptorium_working_heads),'metadata-only head update');
+select public.test_assert((select count(*)=2 from public.scriptorium_working_versions),'no duplicate version');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select set_config('request.jwt.claim.aal','aal1',false);
+select public.test_assert((select count(*)=0 from public.scriptorium_working_versions),'AAL1 denied');
+select public.test_assert((select count(*)=0 from public.scriptorium_working_heads),'AAL1 head denied');
+select set_config('request.jwt.claim.aal','aal2',false);
+select public.test_assert((select count(*)=2 from public.scriptorium_working_versions),'owner AAL2 read');
+select public.test_assert((select count(*)=1 from public.scriptorium_working_heads),'owner AAL2 head read');
+select public.test_assert(not has_table_privilege(current_user,'public.scriptorium_working_versions','INSERT'),'owner browser cannot write');
+select public.test_assert(not has_table_privilege(current_user,'public.scriptorium_working_heads','UPDATE'),'owner browser cannot publish');
+select public.test_assert(not has_schema_privilege(current_user,'scriptorium_sync_private','USAGE'),'browser cannot access worker schema');
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select public.test_assert((select count(*)=0 from public.scriptorium_working_versions),'other owner denied');
+select public.test_assert((select count(*)=0 from public.scriptorium_working_heads),'other owner head denied');
+reset role;
+select public.test_assert(not has_table_privilege('anon','public.scriptorium_working_versions','SELECT'),'anonymous grant denied');
+select public.test_assert(not has_table_privilege('service_role','public.scriptorium_working_versions','INSERT'),'no explicit broad API writer grant');
+select public.test_assert(not has_function_privilege('authenticated','scriptorium_sync_private.stage_candidate(uuid,uuid,text,text,jsonb,bigint)','EXECUTE'),'browser function denied');
+select public.test_assert(not has_function_privilege('anon','scriptorium_sync_private.stage_candidate(uuid,uuid,text,text,jsonb,bigint)','EXECUTE'),'anon function denied');
+select '32 synthetic PostgreSQL assertions passed' as result;
