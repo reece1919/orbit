@@ -7,6 +7,7 @@ const styleNames=new Set(["NORMAL_TEXT","TITLE","SUBTITLE","HEADING_1","HEADING_
 function rawText(p){return (p?.elements??[]).map(e=>e.textRun?.content??"").join("")}
 function reject(reason){return {status:"blocked",reason}}
 function hasSuggestion(node){return Object.keys(node??{}).some(k=>k.startsWith("suggested")&&node[k]&&Object.keys(node[k]).length>0)}
+function containsSuggestion(node){return !!node&&typeof node==="object"&&(hasSuggestion(node)||Object.values(node).some(containsSuggestion))}
 function run(e){
  if(!e.textRun||hasSuggestion(e)||hasSuggestion(e.textRun))throw Error("unsupported inline object or suggestion");
  const r=e.textRun,s=r.textStyle??{},link=s.link??null;
@@ -17,7 +18,8 @@ function run(e){
 export function projectDocument(mapping,doc){
  if(mapping?.entry_type!=="article")return reject("category guides excluded from article pilot");
  if(!sourceId.test(mapping.source_id??"")||!docId.test(mapping.drive_document_id??"")||doc?.documentId!==mapping.drive_document_id||!doc.revisionId)return reject("identity or revision missing/mismatched");
- if(doc.suggestionsViewMode&&doc.suggestionsViewMode!=="PREVIEW_WITHOUT_SUGGESTIONS")return reject("suggestions view not explicitly excluded");
+ if(!["PREVIEW_WITHOUT_SUGGESTIONS","SUGGESTIONS_INLINE"].includes(doc.suggestionsViewMode))return reject("unknown suggestions view");
+ if(containsSuggestion(doc))return reject("pending suggestions require review");
  const tabs=doc.tabs??[];if(tabs.length!==1)return reject("requires exactly one document tab");
  const tab=tabs[0];if(tab.parentTabId||Object.keys(tab.footnotes??{}).length||Object.keys(tab.positionedObjects??{}).length)return reject("unsupported tab content");
  const content=tab.body?.content;if(!Array.isArray(content))return reject("body missing");
