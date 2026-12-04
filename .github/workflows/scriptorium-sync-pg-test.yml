@@ -1,0 +1,41 @@
+name: Scriptorium isolated PostgreSQL tests
+on:
+  pull_request:
+    paths:
+      - 'scriptorium/**'
+      - '.github/workflows/scriptorium-sync-pg-test.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.11
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: synthetic_sync
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d synthetic_sync"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test disposable database only
+        env:
+          PGPASSWORD: synthetic_ci_only
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: synthetic_sync
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f scriptorium/schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres-candidate.sql
+          psql -X -v ON_ERROR_STOP=1 -f scriptorium/sync-postgres.test.sql
